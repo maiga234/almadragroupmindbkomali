@@ -39,7 +39,8 @@ function renderCourseCards() {
 }function renderCatalog() {
   const coursesEmpty = document.querySelector('#course-empty');
   setOptions(courseSelect, store.courses, 'Aucune formation publiée pour le moment');
-  if (coursesEmpty) coursesEmpty.hidden = store.courses.some(course => course.published);\n  renderCourseCards();
+  if (coursesEmpty) coursesEmpty.hidden = store.courses.some(course => course.published);
+  renderCourseCards();
   const newsList=document.querySelector('#news-list');
   if(newsList){newsList.replaceChildren();if(!store.news.length){const p=document.createElement('p');p.className='empty-state';p.textContent='Les premières actualités seront publiées ici par l’équipe du groupe.';newsList.append(p);}store.news.forEach(item=>{const article=document.createElement('article');article.className='news-item';const date=document.createElement('small');date.textContent=item.date||'ALMADRA GROUP MIND';const title=document.createElement('h4');title.textContent=item.title;const body=document.createElement('p');body.textContent=item.body;article.append(date,title,body);newsList.append(article);});}
   const testimonialList=document.querySelector('#testimonials-list');
