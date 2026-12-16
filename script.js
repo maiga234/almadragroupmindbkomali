@@ -1,5 +1,21 @@
 const toggle = document.querySelector('.menu-toggle');
 const nav = document.querySelector('.nav');
+// Intercept service requests before any optional page code runs. Opening a new
+// tab keeps the form page available and lets WhatsApp launch its app when installed.
+document.addEventListener('submit', event => {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement) || !form.matches('#request-form, .action-form:not(#client-form)')) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const data = Object.fromEntries(new FormData(form).entries());
+  const labels = {service:'Service choisi',name:'Nom',date:'Date souhaitée',quantity:'Nombre de personnes',phone:'Téléphone',email:'E-mail',contact:'Contact',details:'Détails de la demande',address:'Adresse',branch:'Filiale concernée',message:'Ma demande'};
+  const workflow = form.dataset.workflow || 'Demande de renseignements ALMADRA GROUP MIND';
+  const lines = Object.entries(data).filter(([, value]) => value).map(([key, value]) => `${labels[key] || key} : ${value}`);
+  const text = form.id === 'request-form'
+    ? `${data.name ? `Bonjour, je m'appelle ${data.name}.` : 'Bonjour ALMADRA GROUP MIND.'}\n${lines.join('\n')}`
+    : `Bonjour ALMADRA GROUP MIND,\n${workflow}\n${lines.join('\n')}`;
+  window.open(`https://wa.me/22365289134?text=${encodeURIComponent(text)}`, '_blank');
+}, true);
 if (toggle && nav) {
   toggle.addEventListener('click', () => {
     const open = nav.classList.toggle('open');
@@ -51,17 +67,6 @@ renderCatalog();function renderRequests(target, requests, emptyMessage) {
   if (!requests.length) { const p=document.createElement('p');p.className='empty-state';p.textContent=emptyMessage;target.append(p);return; }
   requests.slice().reverse().forEach(request=>{const card=document.createElement('article');card.className='request-item';const title=document.createElement('b');title.textContent=request.workflow;const meta=document.createElement('small');meta.textContent=`${request.name||'Client'} • ${request.created}`;const detail=document.createElement('p');detail.textContent=request.details||request.item||request.service||'Demande reçue';card.append(title,meta,detail);target.append(card);});
 }
-const requestForm = document.querySelector('#request-form');
-if (requestForm) requestForm.addEventListener('submit', event => {
-  event.preventDefault(); const formData=new FormData(requestForm); const name=String(formData.get('name')||'').trim();const branch=String(formData.get('branch')||'');const message=String(formData.get('message')||'').trim();const text=`${name?`Bonjour, je m'appelle ${name}.`:'Bonjour ALMADRA GROUP MIND.'}\nFiliale concernée : ${branch}\nMa demande : ${message}`;
-  store.requests.push({name,branch,details:message,workflow:'Demande générale',created:new Date().toLocaleDateString('fr-FR')}); saveStore(store);
-  window.location.assign(`https://wa.me/22365289134?text=${encodeURIComponent(text)}`);
-});
-document.querySelectorAll('.action-form').forEach(form => form.addEventListener('submit', event => {
-  event.preventDefault();const data=Object.fromEntries(new FormData(form).entries());const workflow=form.dataset.workflow;const request={...data,workflow,created:new Date().toLocaleDateString('fr-FR')};store.requests.push(request);saveStore(store);
-  const fieldLabels={service:'Service choisi',name:'Nom',date:'Date souhaitée',quantity:'Nombre de personnes',phone:'Téléphone',email:'E-mail',contact:'Contact',details:'Détails de la demande',address:'Adresse'};const lines=Object.entries(data).filter(([,value])=>value).map(([key,value])=>`${fieldLabels[key]||key} : ${value}`);const body=`Bonjour ALMADRA GROUP MIND,\n${workflow}\n${lines.join('\n')}`;
-  window.location.assign(`https://wa.me/22365289134?text=${encodeURIComponent(body)}`);
-}));
 const clientForm=document.querySelector('#client-form');const clientArea=document.querySelector('#client-area');
 if(clientForm)clientForm.addEventListener('submit',event=>{event.preventDefault();const data=Object.fromEntries(new FormData(clientForm).entries());clientArea.hidden=false;const heading=document.createElement('h3');heading.textContent=`Bonjour ${data.name}`;const note=document.createElement('p');note.textContent='Demandes conservées dans cette démonstration sur ce navigateur uniquement.';const list=document.createElement('div');list.className='request-list';renderRequests(list,store.requests.filter(r=>(r.email||'').toLowerCase()===data.email.toLowerCase()),'Aucune demande associée à cette adresse pour le moment.');clientArea.replaceChildren(heading,note,list);});
 const languageToggle=document.querySelector('#language-toggle');let language='fr';
